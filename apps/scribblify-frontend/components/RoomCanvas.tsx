@@ -1,17 +1,27 @@
 "use client"
 
 import { WS_URL } from "@/config";
-import { useEffect, useRef, useState } from "react";
+import { getToken } from "@/lib/auth";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Canvas } from "./Canvas";
 
 export function RoomCanvas({roomId}: {
     roomId: string
 }) {
-    
+
     const [socket, setSocket] = useState<WebSocket | null>(null);
+    const [signedOut, setSignedOut] = useState(false);
 
     useEffect(() => {
-        const ws = new WebSocket(`${WS_URL}?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0NmIwOTZkYS1hNTBjLTQxNjQtOTc2Yi0zNTMzYzNiODcwMGMiLCJpYXQiOjE3NDg2ODA0Njd9.NIRs9Ea_Z5TCg_UZWElEBxORt4lQFTAcidTx0hcw1gU`);
+        const token = getToken();
+
+        if (!token) {
+            setSignedOut(true);
+            return;
+        }
+
+        const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
 
         ws.onopen = () => {
             setSocket(ws);
@@ -21,9 +31,17 @@ export function RoomCanvas({roomId}: {
             }))
         }
 
-    }, [])
+        return () => {
+            ws.close();
+        }
+    }, [roomId])
 
-    
+    if(signedOut) {
+        return <div>
+            Please <Link href={"/signin"}>sign in</Link> to join this room.
+        </div>
+    }
+
     if(!socket) {
         return <div>
             Connecting to server...
